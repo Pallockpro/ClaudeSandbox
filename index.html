@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0f5ea8">
+  <meta name="description" content="Lucky Lagoon 3D - a cozy 3D fishing game. Catch rare fish, upgrade your rod, and fill your Fish Index!">
+  <title>Lucky Lagoon 3D</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎣</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <!-- Loading -->
+  <div id="loading" class="screen">
+    <div class="logo"><span class="logo-fish">🎣</span><h1>Lucky Lagoon <b>3D</b></h1></div>
+    <div class="load-bar"><div id="loadFill"></div></div>
+    <p id="loadText">Loading the lagoon...</p>
+  </div>
+
+  <!-- Character select -->
+  <div id="screenSelect" class="screen ui-block hidden">
+    <div class="select-wrap">
+      <div class="logo small"><span class="logo-fish">🎣</span><h1>Lucky Lagoon <b>3D</b></h1></div>
+      <h2 class="select-title">Choose your character</h2>
+      <div id="slots" class="slots"></div>
+      <p class="save-note">💾 Progress saves automatically on this device.</p>
+    </div>
+  </div>
+
+  <!-- Character creator / wardrobe -->
+  <div id="screenCreate" class="ui-block hidden">
+    <div class="creator-panel">
+      <div class="creator-head">
+        <h2 id="creatorTitle">Create your character</h2>
+        <div id="creatorCoins" class="pill coin-pill hidden"></div>
+      </div>
+      <div class="creator-body scroll" id="creatorBody"></div>
+      <div class="creator-actions">
+        <button id="btnCreatorBack" class="btn ghost">⬅ Back</button>
+        <button id="btnRandom" class="btn ghost">🎲 Random</button>
+        <button id="btnCreatorOk" class="btn primary">Create ▶</button>
+      </div>
+    </div>
+    <div class="preview-hint">↔ Drag to spin</div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div id="hudTop">
+      <div id="profileCard" class="ui-block glass">
+        <img id="hudHead" alt="">
+        <div class="pc-info">
+          <div class="pc-name"><span id="hudName"></span> <span id="hudRank" class="rank-chip"></span></div>
+          <div class="xp-row"><span id="hudLevel" class="lvl"></span><div class="xp-bar"><div id="hudXpFill"></div><span id="hudXpText"></span></div></div>
+        </div>
+      </div>
+      <div id="hudRight" class="ui-block">
+        <div class="pill coin-pill" id="hudCoins">🪙 0</div>
+        <button class="pill luck-pill" id="hudLuck">🍀 x1.00</button>
+        <div class="pill" id="hudClock">☀️ 8:00 AM</div>
+        <div class="hud-btns">
+          <button class="icon-btn" id="btnSound" title="Sound">🔊</button>
+          <button class="icon-btn" id="btnMusic" title="Music">🎵</button>
+          <button class="icon-btn" id="btnMenu" title="Menu">⚙️</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="prompt" class="ui-block hidden"><button id="promptBtn" class="btn prompt-btn"></button></div>
+
+    <div id="equipBar" class="ui-block glass">
+      <button id="eqRod" class="eq-chip"></button>
+      <button id="eqBait" class="eq-chip"></button>
+    </div>
+
+    <div id="hudBottom" class="ui-block">
+      <button class="dock-btn" id="btnBucket"><span class="db-icon">🪣</span><span class="db-label">Bucket</span><span class="db-badge" id="bucketBadge">0/15</span></button>
+      <button class="dock-btn" id="btnIndex"><span class="db-icon">📖</span><span class="db-label">Index</span><span class="db-badge" id="indexBadge">0/38</span></button>
+      <button class="dock-btn" id="btnRank"><span class="db-icon">🏆</span><span class="db-label">Rank</span></button>
+      <button class="dock-btn" id="btnWardrobe"><span class="db-icon">👕</span><span class="db-label">Style</span></button>
+    </div>
+
+    <div id="joystick" class="hidden"><div id="joyKnob"></div></div>
+    <div id="controlsHint" class="hint-bubble"></div>
+
+    <!-- fishing -->
+    <div id="fishingUI" class="hidden">
+      <button id="btnLeave" class="btn ghost ui-block">⬅ Leave</button>
+      <div id="fishStatus" class="fish-status"></div>
+      <div id="chargeMeter" class="hidden"><div class="cm-perfect"></div><div id="chargeFill"></div><span>POWER</span></div>
+      <div id="actionBtn" class="action-btn">🎣<span id="actionLabel">CAST</span></div>
+    </div>
+  </div>
+
+  <div id="minigame" class="hidden">
+    <div class="mg-title" id="mgTitle"></div>
+    <div class="mg-progress"><div id="mgFill"></div><div id="mgFishIcon">🐟</div></div>
+    <div class="mg-timing" id="mgTiming"><div id="mgZone"></div><div id="mgNeedle"></div></div>
+    <div class="mg-row"><div class="mg-timer"><div id="mgTimer"></div></div><div id="mgCombo"></div></div>
+    <div class="mg-hint">TAP fast! Tap when the needle is in the <b>green zone</b> for PERFECT reels!</div>
+  </div>
+
+  <div id="biteAlert" class="hidden"><div class="ba-bubble">!</div><div class="ba-text">TAP!</div><div class="ba-ring"></div></div>
+  <div id="bigText"></div>
+  <div id="toasts"></div>
+
+  <!-- Modal panels -->
+  <div id="modal" class="ui-block hidden">
+    <div class="panel">
+      <div class="panel-head">
+        <h2 id="panelTitle"></h2>
+        <div id="panelCoins" class="pill coin-pill"></div>
+        <button class="icon-btn close" id="panelClose">✕</button>
+      </div>
+      <div id="panelTabs" class="tabs"></div>
+      <div id="panelBody" class="panel-body scroll"></div>
+      <div id="panelFoot" class="panel-foot"></div>
+    </div>
+  </div>
+
+  <div id="catchCard" class="ui-block hidden"></div>
+  <div id="levelUp" class="ui-block hidden"></div>
+  <div id="confirm" class="ui-block hidden"><div class="confirm-box"><p id="confirmText"></p><div class="confirm-actions"><button class="btn ghost" id="confirmNo">Cancel</button><button class="btn primary" id="confirmYes">OK</button></div></div></div>
+
+  <noscript><p class="noscript">Please enable JavaScript to play Lucky Lagoon 3D.</p></noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
