@@ -26,10 +26,10 @@ export const MODEL_CONFIG = {
     labels: { top: 'Shirt', bottom: 'Trousers' },
     clips: { idle: 'Idle_Neutral' },
   },
-  woman_explorer: {
-    materials: { Skin: 'skin', White: 'hair', DarkBrown: 'top', Black: 'bottom', Metal: 'hide', Metal_Dark: 'hide' },
-    labels: { top: 'Hood & jerkin', bottom: 'Sleeves & trousers' },
-    clips: { idle: 'Idle_Neutral' },
+  marina: {   // built from scratch in Blender: tools/blender/build_marina.py
+    materials: { Skin: 'skin', Hair: 'hair', Brows: 'brow', Top: 'top', Trim: 'top2', Pants: 'bottom' },
+    labels: { top: 'Top', bottom: 'Trousers' },
+    clips: { idle: 'Idle' },
   },
   man_casual: {
     materials: { Skin: 'skin', Hair: 'hair', Shirt: 'top', Pants: 'bottom' },

@@ -77,11 +77,12 @@ js/models.js         characters, hats, rods, fish
 js/ui.js             menus, shop, market, index, ranks, HUD
 js/audio.js          WebAudio sound effects and music
 js/thumbs.js         small 3D pictures for menus
-assets/characters/   character models (CC0)
+assets/characters/   character models (Marina made in Blender, men CC0)
 js/vendor/           three.js and its loaders (MIT)
+tools/blender/       Blender script that builds Marina from scratch
 ```
 
 ## Credits
 
-The character models are by Quaternius (CC0), and three.js is MIT-licensed.
+Marina, the woman, was built from scratch in Blender (`tools/blender/build_marina.py`). The men are by Quaternius (CC0), and three.js is MIT-licensed.
 See [CREDITS.md](CREDITS.md) for details.

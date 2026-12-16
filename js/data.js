@@ -178,7 +178,7 @@ export const HAIRS = [
 // Outfits dress the adult character models (CC0, see CREDITS.md): each picks a
 // model for each body type, a starting colour palette [top, bottom], an optional
 // finish (r = roughness, m = metalness) and parts to hide.
-const MAN_CASUAL = 'man_casual', MAN_EXPLORER = 'man_explorer', WOMAN = 'woman_explorer';
+const MAN_CASUAL = 'man_casual', MAN_EXPLORER = 'man_explorer', WOMAN = 'marina';
 export const OUTFITS = [
   { id: 'tshirt',   name: 'Casual Tee',  price: 0,     model: { boy: MAN_CASUAL,   girl: WOMAN }, palette: ['#3e8ef7', '#2d3a7a'] },
   { id: 'hoodie',   name: 'Explorer',    price: 0,     model: { boy: MAN_EXPLORER, girl: WOMAN }, palette: ['#55703a', '#6b5530'] },
@@ -217,7 +217,7 @@ export const HAT_BY_ID = Object.fromEntries(HATS.map(h => [h.id, h]));
 
 export const DEFAULT_LOOKS = {
   boy:  { gender: 'boy',  skin: SKINS[1], hair: 'short',    hairColor: HAIR_COLORS[1], outfit: 'hoodie', top: '#55703a', bottom: '#6b5530', hat: 'none' },
-  girl: { gender: 'girl', skin: SKINS[1], hair: 'ponytail', hairColor: HAIR_COLORS[2], outfit: 'hoodie', top: '#6b3f22', bottom: '#2b2b2b', hat: 'none' },
+  girl: { gender: 'girl', skin: SKINS[1], hair: 'ponytail', hairColor: HAIR_COLORS[1], outfit: 'tshirt', top: '#c8455c', bottom: '#2d3a6e', hat: 'none' },
 };
 
 // ------------------------------------------------------------
