@@ -207,6 +207,7 @@ function roleOf(mat, cfg) {
 
 function tint(mat, look, outfit, cfg) {
   const m = mat.clone();
+  m.flatShading = true;   // low-poly look
   const n = (mat.name || '').toLowerCase();
   const set = (hex) => { if (m.color && hex) m.color.set(hex); };
   const role = roleOf(mat, cfg);

@@ -123,7 +123,8 @@ const ctx = {
     const st = getStore().settings;
     renderer.shadowMap.enabled = !!st.shadows;
     world.sun.castShadow = !!st.shadows;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, st.shadows ? (IS_TOUCH ? 1.6 : 2) : 1));
+    renderer.setPixelRatio(pixelRatio());
+    canvas.style.imageRendering = st.pixels ? 'pixelated' : '';
     world.scene.traverse(o => {
       if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.needsUpdate = true);
     });
@@ -148,8 +149,15 @@ world.onAmbientSplash = (p, v) => {
 function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
 // ---------- sizing ----------
+// 'Retro pixels' renders at about 340 lines and scales up with hard pixel edges.
+function pixelRatio() {
+  const st = getStore().settings;
+  if (st.pixels) return Math.max(0.2, Math.min(1, 340 / innerHeight));
+  return Math.min(devicePixelRatio, st.shadows ? (IS_TOUCH ? 1.6 : 2) : 1);
+}
 function resize() {
   const w = innerWidth, h = innerHeight;
+  if (renderer.getPixelRatio() !== pixelRatio()) renderer.setPixelRatio(pixelRatio());
   renderer.setSize(w, h, false);
   world.camera.aspect = w / h;
   world.camera.fov = w < h ? 65 : 55;

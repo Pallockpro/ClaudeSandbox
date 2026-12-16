@@ -9,10 +9,10 @@ import { modelFileFor, getTemplate, loadTemplate, templateState, buildHuman, lim
 // ---------- material + geometry helpers ----------
 const _mats = new Map();
 export function M(color, o = {}) {
-  const key = [color, o.r, o.m, o.e, o.ei, o.op, o.flat, o.ds, o.map?.uuid, o.emap?.uuid].join('|');
+  const key = [color, o.r, o.m, o.e, o.ei, o.op, o.smooth, o.ds, o.map?.uuid, o.emap?.uuid].join('|');
   let m = _mats.get(key);
   if (m) return m;
-  m = new THREE.MeshStandardMaterial({ color, roughness: o.r ?? 0.8, metalness: o.m ?? 0, flatShading: !!o.flat });
+  m = new THREE.MeshStandardMaterial({ color, roughness: o.r ?? 0.8, metalness: o.m ?? 0, flatShading: !o.smooth });   // low-poly: faceted by default
   if (o.map) m.map = o.map;
   if (o.e) { m.emissive = new THREE.Color(o.e); m.emissiveIntensity = o.ei ?? 0.6; }
   if (o.emap) { m.emissiveMap = o.emap; m.emissive = new THREE.Color('#ffffff'); m.emissiveIntensity = o.ei ?? 1; }
@@ -23,23 +23,25 @@ export function M(color, o = {}) {
 }
 
 const G = {
-  sphere: new THREE.SphereGeometry(1, 24, 16),
-  sphereLo: new THREE.SphereGeometry(1, 12, 8),
-  hemi: new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2),
-  cyl: new THREE.CylinderGeometry(1, 1, 1, 20),
-  cylOpen: new THREE.CylinderGeometry(1, 1, 1, 20, 1, true),
-  cone: new THREE.ConeGeometry(1, 1, 20),
+  // low-poly look: few segments, faceted shading
+  sphere: new THREE.SphereGeometry(1, 10, 7),
+  sphereLo: new THREE.SphereGeometry(1, 7, 5),
+  hemi: new THREE.SphereGeometry(1, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2),
+  cyl: new THREE.CylinderGeometry(1, 1, 1, 9),
+  cylOpen: new THREE.CylinderGeometry(1, 1, 1, 9, 1, true),
+  cone: new THREE.ConeGeometry(1, 1, 8),
   cone4: new THREE.ConeGeometry(1, 1, 4),
   box: new THREE.BoxGeometry(1, 1, 1),
 };
 const _caps = new Map();
 function capsule(r, len) {
   const k = r + ':' + len;
-  if (!_caps.has(k)) _caps.set(k, new THREE.CapsuleGeometry(r, len, 6, 14));
+  if (!_caps.has(k)) _caps.set(k, new THREE.CapsuleGeometry(r, len, 2, 7));
   return _caps.get(k);
 }
 const _cyls = new Map();
 function cylG(rt, rb, h, seg = 20, open = false) {
+  seg = Math.min(seg, 10);
   const k = [rt, rb, h, seg, open].join(':');
   if (!_cyls.has(k)) _cyls.set(k, new THREE.CylinderGeometry(rt, rb, h, seg, 1, open));
   return _cyls.get(k);
@@ -319,7 +321,7 @@ export class Character {
     }
     // nose + smile
     add(hc, G.sphere, M(shade(L.skin, -0.05), { r: 0.7 }), [0, -0.04, 0.44], [0, 0, 0], 0.035);
-    const smile = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.016, 8, 16, Math.PI), M('#7a2a2a'));
+    const smile = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.016, 5, 8, Math.PI), M('#7a2a2a'));
     smile.position.set(0, -0.13, 0.41);
     smile.rotation.set(0.15, 0, Math.PI);
     hc.add(smile);
@@ -356,7 +358,7 @@ export class Character {
         add(b, cylG(0.31, 0.31, 0.12), bottom, [0, 0.74, 0], [0, 0, 0], [1, 1, 0.84]);
         break;
       case 'hoodie': {
-        const hood = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.09, 8, 16, Math.PI), top);
+        const hood = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.09, 5, 8, Math.PI), top);
         hood.position.set(0, 1.4, -0.12); hood.rotation.set(-0.5, 0, 0);
         b.add(hood);
         add(b, G.box, M(shade(this.look.top, -0.08)), [0, 0.9, 0.24], [0, 0, 0], [0.32, 0.14, 0.04]);
@@ -376,12 +378,12 @@ export class Character {
       case 'dress':
         add(b, cylG(0.3, 0.56, 0.5, 24), top, [0, 0.6, 0], [0, 0, 0], [1, 1, 0.9]);
         add(b, cylG(0.565, 0.565, 0.05, 24), bottom, [0, 0.36, 0], [0, 0, 0], [1, 1, 0.9]);
-        add(b, new THREE.TorusGeometry(0.2, 0.035, 8, 20), bottom, [0, 1.38, 0.02], [Math.PI / 2 - 0.2, 0, 0]);
+        add(b, new THREE.TorusGeometry(0.2, 0.035, 5, 10), bottom, [0, 1.38, 0.02], [Math.PI / 2 - 0.2, 0, 0]);
         break;
       case 'raincoat':
         add(b, cylG(0.32, 0.44, 0.42, 20), top, [0, 0.64, 0], [0, 0, 0], [1, 1, 0.88]);
         for (let i = 0; i < 4; i++) add(b, G.sphere, M('#ffffff'), [0, 1.25 - i * 0.18, 0.27 - (i > 1 ? 0.0 : 0.0) + (i === 3 ? 0.1 : 0)], [0, 0, 0], 0.03);
-        add(b, new THREE.TorusGeometry(0.21, 0.07, 8, 16, Math.PI), top, [0, 1.42, -0.13], [-0.4, 0, 0]);
+        add(b, new THREE.TorusGeometry(0.21, 0.07, 5, 8, Math.PI), top, [0, 1.42, -0.13], [-0.4, 0, 0]);
         break;
       case 'sailor': {
         add(b, G.box, top, [0, 1.3, -0.15], [0.2, 0, 0], [0.5, 0.3, 0.05]);
@@ -418,7 +420,7 @@ export class Character {
         const trim = M(this.look.bottom, { m: 0.3, r: 0.5 });
         add(b, cylG(0.31, 0.62, 1.05, 24), top, [0, 0.52, 0], [0, 0, 0], [1, 1, 0.9]);
         add(b, cylG(0.63, 0.63, 0.08, 24), trim, [0, 0.03, 0], [0, 0, 0], [1, 1, 0.9]);
-        add(b, new THREE.TorusGeometry(0.27, 0.09, 8, 20), M('#ffffff', { r: 1 }), [0, 1.36, 0], [Math.PI / 2, 0, 0]);
+        add(b, new THREE.TorusGeometry(0.27, 0.09, 5, 10), M('#ffffff', { r: 1 }), [0, 1.36, 0], [Math.PI / 2, 0, 0]);
         add(b, G.box, trim, [0, 0.7, 0.42], [-0.15, 0, 0], [0.08, 0.9, 0.04]);
         break;
       }
@@ -612,8 +614,8 @@ function buildHair(g, style, color, gender) {
   if (style === 'bald') return;
   const m = M(color, { r: 0.65 });
   // cap on top + back of head
-  add(g, new THREE.SphereGeometry(0.465, 24, 12, 0, Math.PI * 2, 0, 1.25), m, [0, 0.0, -0.01], [-0.22, 0, 0]);
-  add(g, new THREE.SphereGeometry(0.462, 24, 12, Math.PI, Math.PI, 0.6, 1.35), m, [0, 0, 0]);
+  add(g, new THREE.SphereGeometry(0.465, 12, 6, 0, Math.PI * 2, 0, 1.25), m, [0, 0.0, -0.01], [-0.22, 0, 0]);
+  add(g, new THREE.SphereGeometry(0.462, 12, 6, Math.PI, Math.PI, 0.6, 1.35), m, [0, 0, 0]);
   // fringe
   for (let i = -2; i <= 2; i++) {
     add(g, G.sphere, m, [i * 0.11, 0.3 - Math.abs(i) * 0.03, 0.3 - Math.abs(i) * 0.04], [0.4, 0, i * 0.2], [0.12, 0.08, 0.1]);
@@ -661,7 +663,7 @@ function buildHair(g, style, color, gender) {
       break;
     case 'bun':
       add(g, G.sphere, m, [0, 0.45, -0.18], [0, 0, 0], 0.18);
-      add(g, new THREE.TorusGeometry(0.12, 0.03, 8, 16), M('#ff5c8a'), [0, 0.36, -0.14], [Math.PI / 2 + 0.4, 0, 0]);
+      add(g, new THREE.TorusGeometry(0.12, 0.03, 5, 8), M('#ff5c8a'), [0, 0.36, -0.14], [Math.PI / 2 + 0.4, 0, 0]);
       break;
     case 'short':
     default:
@@ -687,7 +689,7 @@ export function buildHat(id) {
     case 'beanie': {
       const c = M('#3e8ef7', { r: 0.95 });
       add(g, G.hemi, c, [0, 0.06, -0.01], [-0.12, 0, 0], [0.5, 0.52, 0.5]);
-      add(g, new THREE.TorusGeometry(0.47, 0.07, 10, 28), M('#2d6fd0', { r: 0.95 }), [0, 0.1, 0], [Math.PI / 2 - 0.12, 0, 0]);
+      add(g, new THREE.TorusGeometry(0.47, 0.07, 6, 14), M('#2d6fd0', { r: 0.95 }), [0, 0.1, 0], [Math.PI / 2 - 0.12, 0, 0]);
       add(g, G.sphere, M('#ffffff', { r: 1 }), [0, 0.6, -0.08], [0, 0, 0], 0.12);
       break;
     }
@@ -741,7 +743,7 @@ export function buildHat(id) {
       add(g, cylG(0.3, 0.38, 0.38, 24), c, [0, 0.48, 0], [-0.08, 0, 0]);
       const pts = [];
       for (let i = 0; i <= 10; i++) { const r = 0.36 + i * 0.055; pts.push(new THREE.Vector2(r, Math.pow(i / 10, 2.5) * 0.18)); }
-      add(g, new THREE.LatheGeometry(pts, 32), M('#8b5a2b', { r: 0.9, ds: true }), [0, 0.3, 0], [-0.08, 0, 0], [1, 1, 0.9]);
+      add(g, new THREE.LatheGeometry(pts, 12), M('#8b5a2b', { r: 0.9, ds: true }), [0, 0.3, 0], [-0.08, 0, 0], [1, 1, 0.9]);
       add(g, cylG(0.385, 0.385, 0.06, 24, true), M('#3a2414'), [0, 0.35, 0], [-0.08, 0, 0]);
       add(g, G.sphere, M('#ffd23f', { m: 0.7, r: 0.3 }), [0, 0.36, 0.38], [0, 0, 0], 0.04);
       break;
@@ -761,7 +763,7 @@ export function buildHat(id) {
       add(g, cylG(0.44, 0.42, 0.24, 24), w, [0, 0.38, 0], [-0.1, 0, 0]);
       add(g, cylG(0.53, 0.45, 0.07, 24), w, [0, 0.52, -0.01], [-0.1, 0, 0]);
       add(g, cylG(0.435, 0.435, 0.08, 24, true), M('#1c1c22'), [0, 0.29, 0], [-0.1, 0, 0]);
-      add(g, new THREE.CylinderGeometry(0.32, 0.32, 0.03, 24, 1, false, -Math.PI / 2, Math.PI), M('#1c1c22', { r: 0.3 }), [0, 0.24, 0.3], [0.2, 0, 0], [1, 1, 0.7]);
+      add(g, new THREE.CylinderGeometry(0.32, 0.32, 0.03, 10, 1, false, -Math.PI / 2, Math.PI), M('#1c1c22', { r: 0.3 }), [0, 0.24, 0.3], [0.2, 0, 0], [1, 1, 0.7]);
       add(g, G.sphere, M('#ffd23f', { m: 0.8, r: 0.25 }), [0, 0.38, 0.43], [0, 0, 0], [0.07, 0.07, 0.03]);
       break;
     }
@@ -775,7 +777,7 @@ export function buildHat(id) {
     case 'viking': {
       const metal = M('#9aa5b1', { m: 0.8, r: 0.35 });
       add(g, G.hemi, metal, [0, 0.08, 0], [0, 0, 0], [0.5, 0.48, 0.5]);
-      add(g, new THREE.TorusGeometry(0.49, 0.04, 8, 28), M('#c9a227', { m: 0.8, r: 0.3 }), [0, 0.1, 0], [Math.PI / 2, 0, 0]);
+      add(g, new THREE.TorusGeometry(0.49, 0.04, 5, 14), M('#c9a227', { m: 0.8, r: 0.3 }), [0, 0.1, 0], [Math.PI / 2, 0, 0]);
       add(g, G.box, M('#c9a227', { m: 0.8, r: 0.3 }), [0, 0.32, 0.36], [0.6, 0, 0], [0.06, 0.42, 0.04]);
       for (const sx of [-1, 1]) {
         const horn = new THREE.Group();
@@ -795,7 +797,7 @@ export function buildHat(id) {
         ear.rotation.set(-0.15, 0, -0.25 * sx);
         g.add(ear);
       }
-      add(g, new THREE.TorusGeometry(0.46, 0.03, 8, 28, Math.PI), M('#ffffff'), [0, 0.06, -0.02], [0, 0, 0]);
+      add(g, new THREE.TorusGeometry(0.46, 0.03, 5, 14, Math.PI), M('#ffffff'), [0, 0.06, -0.02], [0, 0, 0]);
       break;
     }
     case 'shark': {
@@ -843,7 +845,7 @@ export function buildHat(id) {
     }
     case 'halo': {
       const halo = new THREE.Group();
-      add(halo, new THREE.TorusGeometry(0.34, 0.045, 12, 40), M('#fff2a8', { e: '#ffd23f', ei: 1.4, r: 0.3 }), [0, 0.78, 0], [Math.PI / 2, 0, 0]);
+      add(halo, new THREE.TorusGeometry(0.34, 0.045, 7, 20), M('#fff2a8', { e: '#ffd23f', ei: 1.4, r: 0.3 }), [0, 0.78, 0], [Math.PI / 2, 0, 0]);
       g.add(halo);
       g.children[0].castShadow = false;
       return halo;
@@ -883,8 +885,8 @@ export function buildRod(def) {
     seg.position.y = i === 0 ? y0 : segL;
     const r0 = 0.034 - i * 0.0042, r1 = r0 - 0.0042;
     add(seg, cylG(Math.max(0.007, r1), Math.max(0.009, r0), segL, 10), shaftM, [0, segL / 2, 0]);
-    if (def.nodes) add(seg, new THREE.TorusGeometry(r0 + 0.004, 0.006, 6, 12), M(def.nodes), [0, 0.02, 0], [Math.PI / 2, 0, 0]);
-    if (i % 2 === 1) add(seg, new THREE.TorusGeometry(0.018, 0.004, 6, 10), M('#cccccc', { m: 0.8, r: 0.3 }), [0, segL * 0.6, 0.025], [0, 0, 0]);
+    if (def.nodes) add(seg, new THREE.TorusGeometry(r0 + 0.004, 0.006, 4, 8), M(def.nodes), [0, 0.02, 0], [Math.PI / 2, 0, 0]);
+    if (i % 2 === 1) add(seg, new THREE.TorusGeometry(0.018, 0.004, 4, 8), M('#cccccc', { m: 0.8, r: 0.3 }), [0, segL * 0.6, 0.025], [0, 0, 0]);
     if (def.id === 'twig' && i === 2) add(seg, G.sphere, M('#5fae4a'), [0.05, 0.15, 0], [0, 0, 0.8], [0.06, 0.02, 0.03]);
     parent.add(seg);
     segs.push(seg);
@@ -1103,7 +1105,7 @@ export function buildFish(def, { silhouette = false } = {}) {
     const ws = new THREE.Shape();
     ws.moveTo(0.42, 0); ws.quadraticCurveTo(0.15, 0.35, -0.05, 0.85); ws.quadraticCurveTo(-0.1, 0.3, -0.35, 0);
     ws.quadraticCurveTo(-0.1, -0.3, -0.05, -0.85); ws.quadraticCurveTo(0.15, -0.35, 0.42, 0);
-    const wingGeo = new THREE.ExtrudeGeometry(ws, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.04, bevelSegments: 3, curveSegments: 12 });
+    const wingGeo = new THREE.ExtrudeGeometry(ws, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.04, bevelSegments: 1, curveSegments: 6 });
     wingGeo.translate(0, 0, -0.02);
     const wingM = silhouette ? SIL : M(def.body, { r: 0.45, ...glowOpt, ...(def.ghost ? { op: 0.6 } : {}) });
     add(g, wingGeo, wingM, [0, 0, 0], [Math.PI / 2, 0, 0]);
@@ -1206,7 +1208,7 @@ export function buildFish(def, { silhouette = false } = {}) {
       add(g, G.sphere, eyeW, [ex - 0.08, ey + 0.13, sz * 0.9], [0, 0, 0], er);
       add(g, G.sphere, eyeB, [ex - 0.07, ey + 0.13, sz * 0.9 + er * 0.6], [0, 0, 0], er * 0.55);
       // frilly fin all around
-      const fr = new THREE.Mesh(new THREE.TorusGeometry(1, 0.06, 6, 32), finM);
+      const fr = new THREE.Mesh(new THREE.TorusGeometry(1, 0.06, 4, 16), finM);
       fr.scale.set(sx * 1.05, sy * 1.05, 0.4);
       g.add(fr);
     } else {
@@ -1301,8 +1303,8 @@ export function animateFish(fish, t, speed = 1) {
 // ============================================================
 export function buildBobber() {
   const g = new THREE.Group();
-  add(g, new THREE.SphereGeometry(0.12, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), M('#e53935', { r: 0.4 }), [0, 0, 0]);
-  add(g, new THREE.SphereGeometry(0.12, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M('#ffffff', { r: 0.4 }), [0, 0, 0]);
+  add(g, new THREE.SphereGeometry(0.12, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2), M('#e53935', { r: 0.4 }), [0, 0, 0]);
+  add(g, new THREE.SphereGeometry(0.12, 10, 4, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M('#ffffff', { r: 0.4 }), [0, 0, 0]);
   add(g, G.cyl, M('#e53935'), [0, 0.15, 0], [0, 0, 0], [0.015, 0.12, 0.015]);
   return g;
 }

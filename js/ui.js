@@ -644,6 +644,7 @@ export class UI {
       <div class="set-row"><label>🎵 Music</label><input type="range" min="0" max="1" step="0.05" value="${st.music}" data-s="music"></div>
       <div class="set-row"><label>🌊 Ocean & nature sounds</label><input type="range" min="0" max="1" step="0.05" value="${st.ambience}" data-s="ambience"></div>
       <div class="set-row"><label>✨ High quality graphics (shadows)</label><button class="btn small ${st.shadows ? 'primary' : ''}" id="tShadows">${st.shadows ? 'ON' : 'OFF'}</button></div>
+      <div class="set-row"><label>🧊 Retro pixels (chunky low-res look)</label><button class="btn small ${st.pixels ? 'primary' : ''}" id="tPixels">${st.pixels ? 'ON' : 'OFF'}</button></div>
       <div class="set-row"><label>💾 Game saves automatically</label><button class="btn small blue" id="saveNow">Save now</button></div>
       <div class="set-row"><label>👥 Play as someone else</label><button class="btn small gold" id="switchChar">Switch character</button></div>
       <h3>How to play</h3>
@@ -658,6 +659,7 @@ export class UI {
     body.querySelectorAll('input[type=range]').forEach(inp => inp.oninput = () => { st[inp.dataset.s] = +inp.value; this.applyAudioSettings(); });
     body.querySelectorAll('input[type=range]').forEach(inp => inp.onchange = () => { persist(); sound.play('ui'); });
     $('tShadows').onclick = () => { st.shadows = !st.shadows; persist(); this.ctx.applyGraphics(); this.renderPanel(); };
+    $('tPixels').onclick = () => { st.pixels = !st.pixels; persist(); this.ctx.applyGraphics(); this.renderPanel(); };
     $('saveNow').onclick = () => { save(); sound.play('coin'); this.toast('💾 Game saved!', 'good'); };
     $('switchChar').onclick = () => { this.closePanel(); this.ctx.backToSelect(); };
   }

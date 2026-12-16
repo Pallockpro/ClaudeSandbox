@@ -161,7 +161,7 @@ export const BUCKETS = [
 //  CHARACTER COSMETICS
 // ------------------------------------------------------------
 export const SKINS = ['#ffe0c4', '#f6cfa3', '#e8b98a', '#c98e5d', '#a46a3f', '#7a4a2a', '#5a3520'];
-export const HAIR_COLORS = ['#2a1a10', '#5a3a1e', '#a0622d', '#e3b95b', '#f2e0a8', '#c0392b', '#e86fa8', '#5a8cff', '#7a5cff', '#2fbf71', '#f2f2f2', '#111111'];
+export const HAIR_COLORS = ['#2a1a10', '#5a3a1e', '#a0622d', '#e3b95b', '#f2e0a8', '#c0392b', '#e86fa8', '#5a8cff', '#7a5cff', '#2fbf71', '#f2f2f2', '#111111', '#f4b3c6'];
 export const CLOTH_COLORS = ['#e74c3c', '#ff8a3d', '#ffd23f', '#2ecc71', '#1abc9c', '#3e8ef7', '#2d3a7a', '#9b59b6', '#ff6fb5', '#ffffff', '#9aa5b1', '#2b2b2b', '#8b5a2b', '#6b8e23'];
 
 export const HAIRS = [
@@ -217,7 +217,7 @@ export const HAT_BY_ID = Object.fromEntries(HATS.map(h => [h.id, h]));
 
 export const DEFAULT_LOOKS = {
   boy:  { gender: 'boy',  skin: SKINS[1], hair: 'short',    hairColor: HAIR_COLORS[1], outfit: 'hoodie', top: '#55703a', bottom: '#6b5530', hat: 'none' },
-  girl: { gender: 'girl', skin: SKINS[1], hair: 'ponytail', hairColor: HAIR_COLORS[1], outfit: 'tshirt', top: '#c8455c', bottom: '#2d3a6e', hat: 'none' },
+  girl: { gender: 'girl', skin: SKINS[1], hair: 'ponytail', hairColor: HAIR_COLORS[12], outfit: 'tshirt', top: '#c8455c', bottom: '#2d3a6e', hat: 'none' },
 };
 
 // ------------------------------------------------------------

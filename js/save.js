@@ -14,7 +14,7 @@ function emptyStore() {
     version: 1,
     characters: [],
     lastCharacterId: null,
-    settings: { sfx: 0.8, music: 0.35, ambience: 0.6, shadows: true },
+    settings: { sfx: 0.8, music: 0.35, ambience: 0.6, shadows: true, pixels: false },
   };
 }
 

@@ -12,6 +12,10 @@ server: it's plain HTML, CSS and JavaScript modules, so GitHub Pages can host it
 
 - **Characters**: pick a man or a woman (adult, rigged and animated 3D models).
   Choose skin, hair colour, a hat and an outfit, and recolour the clothes.
+  Marina, the woman, was modelled from scratch in Blender: long hair, a choker,
+  anime-style eyes and her own idle, walk, run, wave and cheer animations.
+- **Low-poly style**: faceted, flat-shaded island, props and characters, and a
+  faceted ocean. Turn on **Retro pixels** in the ⚙️ menu for a chunky low-res look.
 - **6 save slots**: each character has its own coins, gear, bucket, fish index
   and rank. Everything saves automatically in the browser (localStorage).
 - **37 fish in 7 rarities**: Common, Uncommon, Rare, Epic, Legendary, Mythic and

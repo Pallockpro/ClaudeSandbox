@@ -37,6 +37,8 @@ const waterVert = /* glsl */`
     h += sin(dot(wp.xz, vec2(-0.09, 0.15)) + uTime*1.1) * 0.09;
     h += sin(dot(wp.xz, vec2(0.25, -0.21)) + uTime*1.7) * 0.04;
     h += sin(dot(wp.xz, vec2(-0.31, -0.37)) + uTime*2.3) * 0.02;
+    h += sin(dot(wp.xz, vec2(0.71, 0.52)) + uTime*2.0) * 0.05;
+    h += sin(dot(wp.xz, vec2(-0.56, 0.83)) + uTime*2.6) * 0.04;
     wp.y += h * damp(wp.xz);
     vWorld = wp.xyz;
     gl_Position = projectionMatrix * viewMatrix * wp;
@@ -60,8 +62,12 @@ const waterFrag = /* glsl */`
   }
   void main(){
     float r = length(vWorld.xz);
+    // low-poly water: flat per-triangle normal (exaggerated) plus a little ripple detail
+    vec3 fn = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
+    if (fn.y < 0.0) fn = -fn;
+    fn = normalize(vec3(fn.x * 4.0, fn.y, fn.z * 4.0));
     vec2 g = grad(vWorld.xz, uTime);
-    vec3 n = normalize(vec3(-g.x*2.2, 1.0, -g.y*2.2));
+    vec3 n = normalize(fn + vec3(-g.x, 0.0, -g.y) * 0.6);
     vec3 V = normalize(cameraPosition - vWorld);
     float fres = pow(1.0 - max(dot(n, V), 0.0), 3.0);
     vec3 base = mix(uShallow, uDeep, smoothstep(18.5, 48.0, r));
@@ -229,7 +235,7 @@ export class World {
 
   _buildWater() {
     // radial grid: dense near the island, sparse far away
-    const rings = 150, segs = 160, R = 1400;
+    const rings = 90, segs = 72, R = 1400;   // coarse grid = chunky low-poly facets
     const pos = [], idx = [];
     for (let i = 0; i <= rings; i++) {
       const r = i === 0 ? 0 : R * Math.pow(i / rings, 2.6);
@@ -260,16 +266,16 @@ export class World {
   _buildIsland() {
     const sandM = M('#ecd9a0', { r: 1 });
     const prof = [[0, 0.46], [15.6, 0.46], [16.8, 0.4], [18.2, 0.15], [19.5, -0.2], [21.5, -0.9], [24, -2.5], [26, -4]].map(([x, y]) => new THREE.Vector2(x, y));
-    const sand = new THREE.Mesh(new THREE.LatheGeometry(prof, 72), sandM);
+    const sand = new THREE.Mesh(new THREE.LatheGeometry(prof, 30), sandM);
     sand.receiveShadow = true;
     this.scene.add(sand);
     // seabed
-    const bed = new THREE.Mesh(new THREE.CircleGeometry(90, 48), M('#c8b47a', { r: 1 }));
+    const bed = new THREE.Mesh(new THREE.CircleGeometry(90, 20), M('#c8b47a', { r: 1 }));
     bed.rotation.x = -Math.PI / 2; bed.position.y = -4;
     this.scene.add(bed);
 
     // grass top with wobbly edge
-    const gGeo = new THREE.CircleGeometry(ISLAND_R, 96, 0, Math.PI * 2);
+    const gGeo = new THREE.CircleGeometry(ISLAND_R, 44, 0, Math.PI * 2);
     const gp = gGeo.attributes.position;
     for (let i = 0; i < gp.count; i++) {
       const x = gp.getX(i), y = gp.getY(i);
@@ -302,7 +308,7 @@ export class World {
     path.rotation.x = -Math.PI / 2; path.position.set(0, 0.505, 10.5);
     path.receiveShadow = true;
     this.statics.add(path);
-    const plaza = new THREE.Mesh(new THREE.CircleGeometry(4.2, 40), M('#e8d3a0', { r: 1 }));
+    const plaza = new THREE.Mesh(new THREE.CircleGeometry(4.2, 14), M('#e8d3a0', { r: 1 }));
     plaza.rotation.x = -Math.PI / 2; plaza.position.set(-4.5, 0.504, 6.2);
     plaza.receiveShadow = true;
     this.statics.add(plaza);
@@ -350,9 +356,9 @@ export class World {
     add(d, G.box, M('#a8783a', { r: 1 }), [-1.9, DOCK.y + 0.3, DOCK.z1 - 0.3], [0, 0.3, 0], 0.6);
     add(d, G.box, M('#9a6a30', { r: 1 }), [-1.9, DOCK.y + 0.82, DOCK.z1 - 0.3], [0, -0.2, 0], 0.42);
     add(d, cylG(0.3, 0.26, 0.5, 16), M('#3e8ef7', { r: 0.6 }), [2.0, DOCK.y + 0.25, DOCK.z1 - 0.6]);
-    add(d, new THREE.TorusGeometry(0.28, 0.02, 6, 20, Math.PI), M('#cccccc', { m: 0.7, r: 0.3 }), [2.0, DOCK.y + 0.5, DOCK.z1 - 0.6], [0, 0, 0]);
+    add(d, new THREE.TorusGeometry(0.28, 0.02, 4, 10, Math.PI), M('#cccccc', { m: 0.7, r: 0.3 }), [2.0, DOCK.y + 0.5, DOCK.z1 - 0.6], [0, 0, 0]);
     // life ring
-    add(d, new THREE.TorusGeometry(0.32, 0.1, 10, 24), M('#ff5a4a', { r: 0.6 }), [DOCK.x1 + 0.02, DOCK.y + 0.4, 21], [0, Math.PI / 2, 0]);
+    add(d, new THREE.TorusGeometry(0.32, 0.1, 6, 12), M('#ff5a4a', { r: 0.6 }), [DOCK.x1 + 0.02, DOCK.y + 0.4, 21], [0, Math.PI / 2, 0]);
     this.statics.add(d);
     this.colliders.push({ x: -1.9, z: DOCK.z1 - 0.3, r: 0.55 }, { x: 2.0, z: DOCK.z1 - 0.6, r: 0.4 });
 
@@ -541,7 +547,7 @@ export class World {
     const tentTex = canvasTex(256, 64, (c, w, h) => { for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? '#ffd6f0' : '#b45cff'; c.fillRect(i * 16, 0, 16, h); } });
     const tentM = M('#ffffff', { map: tentTex, r: 0.9 });
     add(g, cylG(1.4, 1.5, 2.2, 16, true), M('#ffffff', { map: tentTex, r: 0.9, ds: true }), [0, 1.1, 0]);
-    add(g, new THREE.ConeGeometry(1.7, 1.4, 16), tentM, [0, 2.9, 0]);
+    add(g, new THREE.ConeGeometry(1.7, 1.4, 8), tentM, [0, 2.9, 0]);
     add(g, G.sphere, M('#ffd23f', { m: 0.6, r: 0.3 }), [0, 3.65, 0], [0, 0, 0], 0.12);
     // curtain opening
     add(g, G.box, M('#6a1f9a', { r: 1 }), [0, 1.0, 1.42], [0, 0, 0], [1.0, 2.0, 0.05]);
@@ -700,7 +706,7 @@ export class World {
     add(lh, cylG(1.3, 2.0, 14, 20), M('#ffffff', { map: stripes }), [0, 9, 0]);
     add(lh, cylG(1.5, 1.5, 0.4, 20), M('#333333'), [0, 16.2, 0]);
     const lamp = add(lh, cylG(1.0, 1.0, 1.6, 16), M('#fff2b0', { e: '#ffe27a', ei: 0.3, op: 0.8 }), [0, 17.2, 0]);
-    add(lh, new THREE.ConeGeometry(1.5, 1.4, 16), M('#e0403a'), [0, 18.7, 0]);
+    add(lh, new THREE.ConeGeometry(1.5, 1.4, 8), M('#e0403a'), [0, 18.7, 0]);
     const beam = new THREE.Mesh(new THREE.ConeGeometry(4, 60, 24, 1, true), new THREE.MeshBasicMaterial({ color: '#fff6c0', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
     beam.geometry.translate(0, -30, 0);
     beam.rotation.z = Math.PI / 2;
@@ -715,7 +721,7 @@ export class World {
 
   _buildClouds() {
     this.clouds = new THREE.Group();
-    const cm = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.25, transparent: true, opacity: 0.95, fog: false });
+    const cm = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.25, transparent: true, opacity: 0.95, fog: false, flatShading: true });
     this.cloudMat = cm;
     for (let i = 0; i < 18; i++) {
       const c = new THREE.Group();
@@ -1036,5 +1042,5 @@ export class World {
 }
 
 function cylG(rt, rb, h, seg = 16, open = false) {
-  return new THREE.CylinderGeometry(rt, rb, h, seg, 1, open);
+  return new THREE.CylinderGeometry(rt, rb, h, Math.min(seg, 9), 1, open);
 }

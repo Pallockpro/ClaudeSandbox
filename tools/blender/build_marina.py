@@ -38,6 +38,18 @@ TOE_L = V3(0.088, -0.10, 0.02)
 
 mx = lambda v: V3(-v.x, v.y, v.z)
 
+LEG_EXT = 0.09   # extra leg length for tall, model-like proportions
+
+
+def L(v):
+    """Stretch the legs: everything above the hip moves up, the legs stretch, the feet stay."""
+    v = Vector(v)
+    if v.z >= 0.88:
+        v.z += LEG_EXT
+    elif v.z > 0.085:
+        v.z = 0.085 + (v.z - 0.085) * (0.795 + LEG_EXT) / 0.795
+    return v
+
 BONES = [  # name, head, tail, parent
     ('Root', V3(0, 0, 0), V3(0, 0, 0.15), None),
     ('Hips', V3(0, 0, 0.92), V3(0, 0, 1.02), 'Root'),
@@ -66,7 +78,7 @@ bpy.context.view_layer.objects.active = arm
 bpy.ops.object.mode_set(mode='EDIT')
 for name, h, t, parent in BONES:
     eb = arm_data.edit_bones.new(name)
-    eb.head, eb.tail, eb.roll = h, t, 0.0
+    eb.head, eb.tail, eb.roll = L(h), L(t), 0.0
     if parent:
         eb.parent = arm_data.edit_bones[parent]
     eb.use_connect = False
@@ -80,15 +92,17 @@ def srgb(h):
 
 MAT_DEF = [  # name, colour, roughness, metallic
     ('Skin', '#e2b08e', 0.75, 0.0),
-    ('Hair', '#4a2c1c', 0.6, 0.0),
-    ('Brows', '#3a2216', 0.8, 0.0),
-    ('Eyes', '#241713', 0.4, 0.0),
+    ('Hair', '#f2b0c4', 0.6, 0.0),
+    ('Brows', '#c98096', 0.8, 0.0),
+    ('Eyes', '#1c1214', 0.4, 0.0),
     ('Lips', '#b4606a', 0.55, 0.0),
     ('Top', '#c8455c', 0.8, 0.0),
     ('Trim', '#9e3448', 0.8, 0.0),
     ('Pants', '#2d3a6e', 0.85, 0.0),
     ('Leather', '#3b2a21', 0.6, 0.0),
     ('Gold', '#d6a64e', 0.35, 0.7),
+    ('Iris', '#9a3f6e', 0.35, 0.0),
+    ('Shine', '#ffffff', 0.3, 0.0),
 ]
 MI = {m[0]: i for i, m in enumerate(MAT_DEF)}
 materials = []
@@ -173,18 +187,19 @@ def side_of(p):
 TORSO = [(0.790, 0.070, 0.045, 0.050, 0.000, 'Pants'),
          (0.835, 0.128, 0.072, 0.080, 0.003, 'Pants'),
          (0.860, 0.150, 0.082, 0.090, 0.005, 'Pants'),
-         (0.930, 0.168, 0.089, 0.100, 0.008, 'Pants'),
-         (1.000, 0.154, 0.086, 0.090, 0.005, 'Pants'),
-         (1.035, 0.142, 0.085, 0.088, 0.003, 'Leather'),   # belt
-         (1.070, 0.134, 0.083, 0.083, 0.000, 'Top'),
-         (1.120, 0.123, 0.080, 0.077, 0.000, 'Top'),
-         (1.190, 0.136, 0.088, 0.081, 0.000, 'Top'),
+         (0.930, 0.172, 0.090, 0.104, 0.008, 'Pants'),
+         (1.000, 0.150, 0.084, 0.088, 0.005, 'Pants'),
+         (1.035, 0.134, 0.082, 0.084, 0.003, 'Leather'),   # belt
+         (1.070, 0.124, 0.079, 0.079, 0.000, 'Top'),
+         (1.120, 0.112, 0.075, 0.073, 0.000, 'Top'),
+         (1.190, 0.128, 0.086, 0.079, 0.000, 'Top'),
          (1.260, 0.145, 0.096, 0.084, 0.000, 'Top'),
          (1.320, 0.150, 0.088, 0.086, 0.000, 'Top'),
          (1.380, 0.166, 0.072, 0.078, 0.004, 'Top'),
          (1.420, 0.146, 0.060, 0.066, 0.008, 'Top'),
          (1.448, 0.082, 0.050, 0.056, 0.010, 'Trim')]
-BELT = {4: 1.035, 5: 1.035}   # rings that bulge out a little for the belt
+BELT = {i: 1.035 for i in range(len(TORSO))   # rings that bulge out a little for the belt
+        if TORSO[i][5] == 'Leather' or (i > 0 and TORSO[i - 1][5] == 'Leather')}
 
 
 def torso_w(p):
@@ -216,7 +231,7 @@ for i, (z, rx, f, b, cy, _) in enumerate(TORSO):
 loft(rings, [t[5] for t in TORSO[:-1]], torso_w, 'torso', cap0=True, cap1=True)
 
 # belt buckle
-bz, by = 1.052, -0.0855 * 1.035 - 0.002
+bz, by = 1.052, -0.0805 * 1.035 - 0.003
 bw, bh, bd = 0.017, 0.013, 0.006
 bv = [vert(V3(x, y, z), {'Hips': 0.5, 'Spine': 0.5}) for x in (-bw, bw) for y in (by, by + bd) for z in (bz - bh, bz + bh)]
 bfaces = [face([bv[i] for i in q], 'Gold') for q in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3))]
@@ -236,8 +251,11 @@ NECK = [(1.400, 0.056, 0.050, 0.056, 0.012), (1.460, 0.048, 0.044, 0.049, 0.015)
         (1.520, 0.045, 0.041, 0.047, 0.018), (1.575, 0.040, 0.036, 0.042, 0.020)]
 loft([ring(V3(0, cy, z), V3(1, 0, 0), FRONT, rx, f, b, 12) for z, rx, f, b, cy in NECK], ['Skin'] * 3, neck_w, 'neck')
 
+# black choker
+loft([ring(V3(0, 0.015, z), V3(1, 0, 0), FRONT, 0.053, 0.049, 0.054, 12) for z in (1.452, 1.474)], ['Eyes'], lambda p: {'Neck': 1.0})
+
 # ------------------------------------------------------------------ head (scaled about the head joint for elegant proportions)
-HS = 0.93
+HS = 0.90
 PIV = V3(0, 0.015, 1.55)
 hs = lambda p: PIV + (p - PIV) * HS
 #       z      rx     front  back   cy
@@ -285,12 +303,16 @@ def decal(pts2d, mat, out=0.0035):
 
 
 for sgn in (1, -1):
-    # almond eyes with a gentle lift at the outer corner
-    decal([(sgn * x, z) for x, z in ((0.0165, 1.6065), (0.0245, 1.6135), (0.036, 1.6158), (0.0495, 1.6145),
-                                     (0.0435, 1.6055), (0.032, 1.6005), (0.0215, 1.6015))][::sgn], 'Eyes')
+    # large almond eyes with a lash wing at the outer corner
+    decal([(sgn * x, z) for x, z in ((0.0155, 1.6075), (0.0225, 1.6165), (0.034, 1.6195), (0.0475, 1.6185),
+                                     (0.0535, 1.6205), (0.0475, 1.6125), (0.043, 1.6045), (0.033, 1.6005),
+                                     (0.0215, 1.602))][::sgn], 'Eyes')
+    iris = [(0.0335 + 0.0082 * math.cos(a), 1.6098 + 0.0092 * math.sin(a)) for a in [2 * math.pi * k / 10 for k in range(10)]]
+    decal([(sgn * x, z) for x, z in iris][::sgn], 'Iris', out=0.0047)
+    decal([(sgn * x, z) for x, z in ((0.0305, 1.6157), (0.0327, 1.6135), (0.0305, 1.6113), (0.0283, 1.6135))][::sgn], 'Shine', out=0.0058)
     # brows
-    decal([(sgn * x, z) for x, z in ((0.014, 1.6245), (0.031, 1.632), (0.050, 1.6285),
-                                     (0.050, 1.6255), (0.031, 1.628), (0.015, 1.621))][::sgn], 'Brows')
+    decal([(sgn * x, z) for x, z in ((0.014, 1.6275), (0.031, 1.635), (0.050, 1.6315),
+                                     (0.050, 1.6285), (0.031, 1.631), (0.015, 1.624))][::sgn], 'Brows')
 # lips: upper and lower
 decal([(-0.019, 1.5385), (-0.008, 1.5425), (0.0, 1.541), (0.008, 1.5425), (0.019, 1.5385), (0.0, 1.5375)], 'Lips')
 decal([(-0.019, 1.5385), (0.0, 1.5370), (0.019, 1.5385), (0.010, 1.5325), (-0.010, 1.5325)], 'Lips')
@@ -463,7 +485,7 @@ NL, NR = 24, 7
 cols = []
 for j in range(NL):
     lon = 360 * j / NL
-    lb = dome_bottom(lon)
+    lb = dome_bottom(lon) - (6 if (j % 2 == 0 and math.cos(math.radians(lon)) > 0.2) else 0)   # pointed bangs
     col = []
     for k in range(1, NR + 1):
         lat = 90 - (90 - lb) * k / NR
@@ -499,7 +521,13 @@ def hair_w(z):
         t = smooth((1.56 - z) / 0.07); return blend(('Head', 1 - t), ('Neck', t))
     if z > 1.41:
         t = smooth((1.49 - z) / 0.08); return blend(('Neck', 1 - t), ('Chest', t))
-    return {'Chest': 1.0}
+    if z > 1.20:
+        return {'Chest': 1.0}
+    if z > 1.06:
+        t = smooth((1.20 - z) / 0.14); return blend(('Chest', 1 - t), ('Spine', t))
+    if z > 0.96:
+        t = smooth((1.06 - z) / 0.10); return blend(('Spine', 1 - t), ('Hips', t))
+    return {'Hips': 1.0}
 
 
 # long back curtain: a thick open shell from the crown to below the shoulder blades
@@ -542,7 +570,8 @@ def fall_y(x):
             return lerp(y0, y1, (x - x0) / (x1 - x0 + 1e-9))
 
 
-BACK_RINGS = [(1.475, 0.100), (1.430, 0.116), (1.370, 0.120), (1.305, 0.116), (1.240, 0.104), (1.180, 0.086)]
+BACK_RINGS = [(1.475, 0.100), (1.430, 0.116), (1.370, 0.120), (1.305, 0.116), (1.235, 0.106), (1.160, 0.096),
+              (1.085, 0.092), (1.010, 0.098), (0.950, 0.098), (0.890, 0.092), (0.845, 0.078)]
 for idx, (z, half) in enumerate(BACK_RINGS):
     last = idx == len(BACK_RINGS) - 1
     ri, ro = [], []
@@ -581,6 +610,8 @@ for i in (0, R - 1):
 bmesh.ops.recalc_face_normals(bm, faces=cf)
 
 # ------------------------------------------------------------------ object
+for v in bm.verts:
+    v.co = L(v.co)
 me = bpy.data.meshes.new('Marina')
 bm.normal_update()
 bm.to_mesh(me)
@@ -675,7 +706,31 @@ def finish(act, cyclic):
             kp.interpolation = 'LINEAR'
 
 
-# Idle: relaxed stance, weight on the right leg, slow breathing
+HIP_TARGET = L(V3(0.183, 0.022, 0.99))   # left wrist rests on the hip
+
+
+def two_bone(side, wrist, out_hint):
+    """Upper/lower arm rotations that put the wrist on `wrist`, elbow pushed towards out_hint."""
+    ub, lb_ = arm_data.bones['UpperArm.' + side], arm_data.bones['LowerArm.' + side]
+    S = ub.head_local.copy()
+    a, b = ub.length, lb_.length
+    d = min((wrist - S).length, a + b - 1e-4)
+    u = (wrist - S).normalized()
+    cosA = clamp((a * a + d * d - b * b) / (2 * a * d), -1.0, 1.0)
+    w = (out_hint - u * u.dot(out_hint)).normalized()
+    E = S + (u * cosA + w * math.sqrt(1 - cosA * cosA)) * a
+    up = aim(REST['UpperArm.' + side], E - S)
+    lo = aim(REST['LowerArm.' + side], up.inverted() @ (S + u * d - E))
+    return up, lo
+
+
+def hand_on_hip(r):
+    up, lo = two_bone('L', HIP_TARGET, V3(1, 0.45, 0))
+    r['UpperArm.L'], r['LowerArm.L'] = up, lo
+    r['Hand.L'] = aim(REST['Hand.L'], (up @ lo).inverted() @ V3(-0.25, -0.45, -1).normalized())
+
+
+# Idle: confident model stance, hand on hip, weight on one leg, slow breathing
 act = new_action('Idle')
 N = 72
 for fr in range(N + 1):
@@ -687,11 +742,11 @@ for fr in range(N + 1):
     r['Chest'] = bend(Z, BACK, rad(0.6 * br)) @ ry(rad(0.8))
     r['Neck'] = bend(REST['Neck'], FRONT, rad(2))
     r['Head'] = ry(rad(-2.5 + 1.0 * math.sin(ph + 1))) @ rz(rad(-3 + 2 * math.sin(ph * 0.5)))
-    arm_pose(r, 'L', hang('L', 0.2, 0.03), elbow=rad(12 + 1.5 * br), hand=rad(6))
+    hand_on_hip(r)
     arm_pose(r, 'R', hang('R', 0.19, 0.0), elbow=rad(8 + 1.5 * br), hand=rad(4))
     leg_pose(r, 'L', swing=rad(5), knee=rad(10), foot=rad(-4))
     leg_pose(r, 'R', swing=rad(-1), knee=rad(1))
-    key_pose(fr, r, hips=(0.004, 0, -0.006 + 0.0015 * br))
+    key_pose(fr, r, hips=(0.010, 0, -0.006 + 0.0015 * br))
 finish(act, True)
 
 # Walk: 32-frame cycle
@@ -749,7 +804,7 @@ for fr in range(N + 1):
     r['Hips'] = ry(rad(1.5)) @ rz(rad(-2))
     r['Spine'] = ry(rad(-1.5 * up))
     r['Head'] = ry(rad(-5 * up)) @ rz(rad(-6 * up))
-    arm_pose(r, 'L', hang('L', 0.2, 0.03), elbow=rad(12), hand=rad(6))
+    hand_on_hip(r)
     hang_r = hang('R', 0.19, 0.0)
     up_dir = hang_r.lerp(V3(-0.62, -0.18, 0.78).normalized(), up).normalized()
     r['UpperArm.R'] = aim(REST['UpperArm.R'], up_dir)
